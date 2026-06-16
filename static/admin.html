@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聊天系统 - 管理端</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            font-size: 28px;
+        }
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .section h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+        .form-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .form-group input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-group select {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            background: white;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #ff5252;
+        }
+        .btn-success {
+            background: #4CAF50;
+            color: white;
+        }
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .table th,
+        .table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .table th {
+            background: #f9f9f9;
+            font-weight: 600;
+            color: #555;
+        }
+        .table tr:hover {
+            background: #fafafa;
+        }
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+        .actions .btn {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal.show {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 500px;
+        }
+        .modal-content h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .success-message.show {
+            display: block;
+        }
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .error-message.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>聊天系统 - 管理端</h1>
+            <button class="btn btn-primary" onclick="window.location.href='/'">返回用户端</button>
+        </div>
+
+        <div id="success-message" class="success-message"></div>
+        <div id="error-message" class="error-message"></div>
+
+        <!-- 转发URL配置 -->
+        <div class="section">
+            <h2>消息转发配置</h2>
+            <div class="form-group">
+                <input type="text" id="forward-url" placeholder="输入转发URL（例如：http://example.com/forward）">
+                <button class="btn btn-primary" onclick="setForwardUrl()">保存转发URL</button>
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- 用户管理 -->
+            <div class="section">
+                <h2>用户管理</h2>
+                
+                <div class="form-group">
+                    <input type="text" id="new-username" placeholder="新用户名">
+                    <input type="password" id="new-password" placeholder="密码">
+                    <button class="btn btn-primary" onclick="addUser()">添加用户</button>
+                </div>
+
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>用户名</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table"></tbody>
+                </table>
+            </div>
+
+            <!-- 群组管理 -->
+            <div class="section">
+                <h2>群组管理</h2>
+                
+                <div class="form-group">
+                    <input type="text" id="new-groupname" placeholder="新群名称">
+                    <button class="btn btn-primary" onclick="addGroup()">创建群</button>
+                </div>
+
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>群名称</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="groups-table"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 群成员管理 -->
+        <div class="section">
+            <h2>群成员管理</h2>
+            
+            <div class="form-group">
+                <select id="member-group-select">
+                    <option value="">选择群</option>
+                </select>
+                <select id="member-user-select">
+                    <option value="">选择用户</option>
+                </select>
+                <button class="btn btn-primary" onclick="addUserToGroup()">添加成员</button>
+            </div>
+
+            <div id="group-members"></div>
+        </div>
+
+        <!-- 群发消息 -->
+        <div class="section">
+            <h2>群发消息</h2>
+            
+            <div class="form-group">
+                <select id="send-group-select">
+                    <option value="">选择群</option>
+                </select>
+                <select id="send-type-select">
+                    <option value="text">文字</option>
+                    <option value="image">图片</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <input type="text" id="send-message-input" placeholder="输入消息内容...">
+                <button class="btn btn-success" onclick="sendGroupMessage()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改用户密码模态框 -->
+    <div id="user-modal" class="modal">
+        <div class="modal-content">
+            <h3>修改用户密码</h3>
+            <div class="form-group">
+                <input type="password" id="modal-new-password" placeholder="新密码">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('user-modal')">取消</button>
+                <button class="btn btn-primary" onclick="updateUser()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改群名模态框 -->
+    <div id="group-modal" class="modal">
+        <div class="modal-content">
+            <h3>修改群名称</h3>
+            <div class="form-group">
+                <input type="text" id="modal-new-groupname" placeholder="新群名称">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('group-modal')">取消</button>
+                <button class="btn btn-primary" onclick="updateGroup()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let users = [];
+        let groups = [];
+        let selectedUserForEdit = null;
+        let selectedGroupForEdit = null;
+
+        window.onload = function() {
+            loadData();
+        };
+
+        function showSuccess(message) {
+            const el = document.getElementById('success-message');
+            el.textContent = message;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        function showError(message) {
+            const el = document.getElementById('error-message');
+            el.textContent = message;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        async function apiCall(url, data = null) {
+            try {
+                const options = data ? {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                } : {
+                    method: 'GET'
+                };
+                
+                const response = await fetch(url, options);
+                const result = await response.json();
+                return result;
+            } catch (error) {
+                console.error('API call failed:', error);
+                showError('请求失败: ' + error.message);
+                return { error: '请求失败' };
+            }
+        }
+
+        async function loadData() {
+            await Promise.all([
+                loadUsers(),
+                loadGroups()
+            ]);
+        }
+
+        async function loadUsers() {
+            const result = await apiCall('/api/users');
+            if (!result.error) {
+                users = result.users;
+                renderUsersTable();
+                updateUserSelects();
+            }
+        }
+
+        async function loadGroups() {
+            const result = await apiCall('/api/groups');
+            if (!result.error) {
+                groups = result.groups;
+                renderGroupsTable();
+                updateGroupSelects();
+            }
+        }
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('users-table');
+            tbody.innerHTML = users.map(username => `
+                <tr>
+                    <td>${username}</td>
+                    <td class="actions">
+                        ${username !== 'admin' ? `
+                            <button class="btn btn-primary" onclick="openUserModal('${username}')">修改密码</button>
+                            <button class="btn btn-danger" onclick="deleteUser('${username}')">删除</button>
+                        ` : '<span style="color: #999;">-</span>'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderGroupsTable() {
+            const tbody = document.getElementById('groups-table');
+            tbody.innerHTML = groups.map(group => `
+                <tr>
+                    <td>${group.name}</td>
+                    <td class="actions">
+                        <button class="btn btn-primary" onclick="openGroupModal('${group.name}')">修改</button>
+                        <button class="btn btn-danger" onclick="deleteGroup('${group.name}')">删除</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateUserSelects() {
+            const selects = ['member-user-select'];
+            selects.forEach(id => {
+                const select = document.getElementById(id);
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">选择用户</option>' + 
+                    users.map(u => `<option value="${u}">${u}</option>`).join('');
+                select.value = currentValue;
+            });
+        }
+
+        function updateGroupSelects() {
+            const selects = ['member-group-select', 'send-group-select'];
+            selects.forEach(id => {
+                const select = document.getElementById(id);
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">选择群</option>' + 
+                    groups.map(g => `<option value="${g.name}">${g.name}</option>`).join('');
+                select.value = currentValue;
+            });
+        }
+
+        async function addUser() {
+            const username = document.getElementById('new-username').value;
+            const password = document.getElementById('new-password').value;
+            
+            if (!username || !password) {
+                showError('请输入用户名和密码');
+                return;
+            }
+            
+            const result = await apiCall('/api/users/add', { username, password });
+            if (result.error) {
+                showError(result.error);
+            } else {
+                showSuccess('用户添加成功');
+                document.getElementById('new-username').value = '';
+                document.getElementById('new-password').value = '';
+                await loadUsers();
+            }
+        }
+
+        function openUserModal(username) {
+            selectedUserForEdit = username;
+            document.getElementById('modal-new-password').value = '';
+            document.getElementById('user-modal').classList.add('show');
+        }
+
+        async function updateUser() {
+            const newPassword = document.getElementById('modal-new-password').value;
+            
+            if (!newPassword) {
+                showError('请输入新密码');
+                return;
+            }
+            
+            const result = await apiCall('/api/users/update', {
+                username: selectedUserForEdit,
+                new_password: newPassword
+            });
+            
+            if (result.error) {
+                showError(result.error);
+            } else {
+                showSuccess('密码修改成功');
+                closeModal('user-modal');
+            }
+        }
+
+        async function deleteUser(username) {
+            if (!confirm(`确定要删除用户 "${username}" 吗？`)) return;
+            
+            const result = await apiCall('/api/users/delete', { username });
+            if (result.error) {
+                showError(result.error);
+            } else {
+                showSuccess('用户删除成功');
+                await loadUsers();
+                await loadGroups();
+            }
+        }
+
+        async function addGroup() {
+            const groupName = document.getElementById('new-groupname').value;
+            
+            if (!groupName) {
+                showError('请输入群名称');
+                return;
+            }
+            
+            const result = await apiCall('/api/groups/add', { group_name: groupName });
+            if (result.error) {
+                showError(result.error);
+            } else {
+                showSuccess('群创建成功');
+                document.getElementById('new-groupname').value = '';
+                await loadGroups();
+            }
+        }
+
+        function openGroupModal(groupName) {
+            selectedGroupForEdit = groupName;
+            document.getElementById('modal-new-groupname').value = groupName;
+            document.getElementById('group-modal').classList.add('show');
+        }
+
+        async function updateGroup() {
+            const newName = document.getElementById('modal-new-groupname').value;
+            
+            if (!newName) {
+                showError('请输入新群名称');
+                return;
+            }
+            
+            const result = await apiCall('/api/groups/update', {
+                old_name: selectedGroupForEdit,
+                new_name: newName
+            });
+            
+            if (result.error) {
+                showError(result.error);
+            } else {
+                showSuccess('群名称修改成功');
+                closeModal('group-modal');
+                await loadGroups();
+            }
+        }
+
+        async function deleteGroup(groupName) {
+            if (!confirm(`确定要删除群 "${groupName}" 吗？`)) return;
+            
+            const result = await apiCall('/api/groups/delete', { group_name: groupName });
+            if (result.error) {
+                showError(result.error);
+            } else {
+                showSuccess('群删除成功');
+                await loadGroups();
+            }
+        }
+
+        async function addUserToGroup() {
+            const username = document.getElementById('member-user-select').value;
+            const groupName = document.getElementById('member-group-select').value;
+            
+            if (!username || !groupName) {
+                showError('请选择用户和群');
+                return;
+            }
+            
+            const result = await apiCall('/api/groups/add_user', { username, group_name: groupName });
+            if (result.error) {
+                showError(result.error);
+            } else {
+                showSuccess('成员添加成功');
+                await loadGroups();
+                renderGroupMembers(groupName);
+            }
+        }
+
+        function renderGroupMembers(groupName) {
+            const group = groups.find(g => g.name === groupName);
+            const container = document.getElementById('group-members');
+            
+            if (!group || group.members.length === 0) {
+                container.innerHTML = '<div class="empty-state">暂无成员</div>';
+                return;
+            }
+            
+            container.innerHTML = `
+                <h4 style="margin-bottom: 15px;">群 "${groupName}" 成员：</h4>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>用户名</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${group.members.map(member => `<tr><td>${member}</td></tr>`).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        async function sendGroupMessage() {
+            const groupName = document.getElementById('send-group-select').value;
+            const messageType = document.getElementById('send-type-select').value;
+            const message = document.getElementById('send-message-input').value;
+            
+            if (!groupName || !message) {
+                showError('请选择群并输入消息');
+                return;
+            }
+            
+            const result = await apiCall('/api/groups/send_message', {
+                group_name: groupName,
+                message: message,
+                type: messageType
+            });
+            
+            if (result.error) {
+                showError(result.error);
+            } else {
+                showSuccess('消息发送成功');
+                document.getElementById('send-message-input').value = '';
+            }
+        }
+
+        async function setForwardUrl() {
+            const forwardUrl = document.getElementById('forward-url').value;
+            
+            const result = await apiCall('/api/set_forward_url', { forward_url: forwardUrl });
+            if (result.error) {
+                showError(result.error);
+            } else {
+                showSuccess('转发URL保存成功');
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+            selectedUserForEdit = null;
+            selectedGroupForEdit = null;
+        }
+
+        // Listen for group member select change
+        document.getElementById('member-group-select').addEventListener('change', function() {
+            renderGroupMembers(this.value);
+        });
+
+        // Close modal on outside click
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.remove('show');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

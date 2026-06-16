@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聊天系统 - 用户端</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: #f5f5f5;
+        }
+        #login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+        .login-box h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-logout {
+            background: #ff6b6b;
+            color: white;
+            width: auto;
+            padding: 8px 20px;
+        }
+        #chat-container {
+            display: none;
+            height: 100vh;
+            flex-direction: column;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header h2 {
+            font-size: 20px;
+        }
+        .main-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        .sidebar {
+            width: 250px;
+            background: white;
+            border-right: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar h3 {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            color: #333;
+            font-size: 16px;
+        }
+        .group-list {
+            flex: 1;
+            overflow-y: auto;
+            list-style: none;
+        }
+        .group-item {
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .group-item:hover {
+            background: #f0f0f0;
+        }
+        .group-item.active {
+            background: #667eea;
+            color: white;
+        }
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #f5f5f5;
+        }
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .message {
+            max-width: 70%;
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 18px;
+            position: relative;
+            word-wrap: break-word;
+        }
+        .message.self {
+            margin-left: auto;
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        .message.other {
+            margin-right: auto;
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 5px;
+        }
+        .message .sender {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            opacity: 0.8;
+        }
+        .message img {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-top: 8px;
+        }
+        .input-area {
+            background: white;
+            padding: 20px;
+            border-top: 1px solid #ddd;
+            display: flex;
+            gap: 10px;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 16px;
+        }
+        .input-area input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .input-area button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .input-area button:hover {
+            transform: scale(1.05);
+        }
+        .input-area button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .message-type-select {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            background: white;
+            cursor: pointer;
+        }
+        .no-group-selected {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            color: #999;
+            font-size: 18px;
+        }
+        .error-message {
+            color: #ff6b6b;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="login-container">
+        <div class="login-box">
+            <h1>聊天系统</h1>
+            <div class="form-group">
+                <label for="username">用户名</label>
+                <input type="text" id="username" placeholder="请输入用户名">
+            </div>
+            <div class="form-group">
+                <label for="password">密码</label>
+                <input type="password" id="password" placeholder="请输入密码">
+            </div>
+            <button class="btn btn-primary" onclick="login()">登录</button>
+            <div id="login-error" class="error-message"></div>
+        </div>
+    </div>
+
+    <div id="chat-container">
+        <div class="header">
+            <h2>聊天系统 - <span id="current-username"></span></h2>
+            <button class="btn btn-logout" onclick="logout()">退出登录</button>
+        </div>
+        <div class="main-content">
+            <div class="sidebar">
+                <h3>群聊列表</h3>
+                <ul id="group-list" class="group-list"></ul>
+            </div>
+            <div class="chat-area">
+                <div id="messages" class="messages">
+                    <div class="no-group-selected" id="no-group-text">请选择一个群聊</div>
+                </div>
+                <div class="input-area" id="input-area" style="display: none;">
+                    <select id="message-type" class="message-type-select">
+                        <option value="text">文字</option>
+                        <option value="image">图片</option>
+                    </select>
+                    <input type="text" id="message-input" placeholder="输入消息...">
+                    <button id="send-btn" onclick="sendMessage()">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let currentUsername = null;
+        let currentGroup = null;
+        let messages = {};
+
+        // Check saved credentials
+        window.onload = function() {
+            const savedUsername = localStorage.getItem('chat_username');
+            const savedPassword = localStorage.getItem('chat_password');
+            
+            if (savedUsername && savedPassword) {
+                document.getElementById('username').value = savedUsername;
+                document.getElementById('password').value = savedPassword;
+                login();
+            }
+            
+            // Load saved messages
+            const savedMessages = localStorage.getItem('chat_messages');
+            if (savedMessages) {
+                messages = JSON.parse(savedMessages);
+            }
+        };
+
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (!username || !password) {
+                showLoginError('请输入用户名和密码');
+                return;
+            }
+            
+            ws = new WebSocket('ws://' + window.location.hostname + ':8765');
+            
+            ws.onopen = function() {
+                ws.send(JSON.stringify({
+                    action: 'login',
+                    username: username,
+                    password: password
+                }));
+            };
+            
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handleMessage(data);
+            };
+            
+            ws.onclose = function() {
+                console.log('Disconnected from server');
+            };
+            
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+            };
+        }
+
+        function handleMessage(data) {
+            switch(data.action) {
+                case 'login_success':
+                    currentUsername = data.username;
+                    localStorage.setItem('chat_username', currentUsername);
+                    localStorage.setItem('chat_password', document.getElementById('password').value);
+                    document.getElementById('login-container').style.display = 'none';
+                    document.getElementById('chat-container').style.display = 'flex';
+                    document.getElementById('current-username').textContent = currentUsername;
+                    ws.send(JSON.stringify({ action: 'get_groups' }));
+                    break;
+                    
+                case 'login_failed':
+                    showLoginError(data.message);
+                    ws.close();
+                    break;
+                    
+                case 'groups_list':
+                    renderGroupList(data.groups);
+                    break;
+                    
+                case 'group_joined':
+                    currentGroup = data.group_name;
+                    updateGroupSelection();
+                    renderMessages();
+                    document.getElementById('input-area').style.display = 'flex';
+                    document.getElementById('no-group-text').style.display = 'none';
+                    break;
+                    
+                case 'new_message':
+                    addMessage(data.group_name, {
+                        username: data.username,
+                        message: data.message,
+                        type: data.type,
+                        timestamp: Date.now()
+                    });
+                    break;
+                    
+                case 'message_sent':
+                    // Message sent successfully
+                    break;
+                    
+                case 'error':
+                    alert(data.message);
+                    break;
+            }
+        }
+
+        function showLoginError(message) {
+            document.getElementById('login-error').textContent = message;
+        }
+
+        function renderGroupList(groups) {
+            const list = document.getElementById('group-list');
+            list.innerHTML = '';
+            
+            groups.forEach(group => {
+                const li = document.createElement('li');
+                li.className = 'group-item';
+                li.textContent = group;
+                li.onclick = function() {
+                    ws.send(JSON.stringify({
+                        action: 'join_group',
+                        group_name: group
+                    }));
+                };
+                list.appendChild(li);
+            });
+        }
+
+        function updateGroupSelection() {
+            const items = document.querySelectorAll('.group-item');
+            items.forEach(item => {
+                if (item.textContent === currentGroup) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+        }
+
+        function addMessage(groupName, message) {
+            if (!messages[groupName]) {
+                messages[groupName] = [];
+            }
+            
+            messages[groupName].push(message);
+            
+            // Limit to 500 messages
+            if (messages[groupName].length > 500) {
+                messages[groupName] = messages[groupName].slice(-500);
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('chat_messages', JSON.stringify(messages));
+            
+            // Render if current group
+            if (groupName === currentGroup) {
+                renderMessages();
+            }
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('messages');
+            const groupMessages = messages[currentGroup] || [];
+            
+            if (groupMessages.length === 0) {
+                container.innerHTML = '<div class="no-group-selected">暂无消息</div>';
+                return;
+            }
+            
+            container.innerHTML = groupMessages.map(msg => {
+                const isSelf = msg.username === currentUsername;
+                let content = '';
+                
+                if (msg.type === 'image') {
+                    content = `<img src="${msg.message}" alt="图片">`;
+                } else {
+                    content = msg.message;
+                }
+                
+                return `
+                    <div class="message ${isSelf ? 'self' : 'other'}">
+                        <div class="sender">${msg.username}</div>
+                        <div class="content">${content}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Scroll to bottom
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('message-input');
+            const messageType = document.getElementById('message-type').value;
+            const message = input.value.trim();
+            
+            if (!message || !currentGroup) return;
+            
+            // Add message locally first
+            addMessage(currentGroup, {
+                username: currentUsername,
+                message: message,
+                type: messageType,
+                timestamp: Date.now()
+            });
+            
+            // Send to server
+            ws.send(JSON.stringify({
+                action: 'send_message',
+                group_name: currentGroup,
+                message: message,
+                type: messageType
+            }));
+            
+            input.value = '';
+        }
+
+        function logout() {
+            localStorage.removeItem('chat_username');
+            localStorage.removeItem('chat_password');
+            
+            if (ws) {
+                ws.close();
+            }
+            
+            currentUsername = null;
+            currentGroup = null;
+            messages = {};
+            
+            document.getElementById('chat-container').style.display = 'none';
+            document.getElementById('login-container').style.display = 'flex';
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('login-error').textContent = '';
+        }
+
+        // Handle Enter key
+        document.getElementById('username').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') login();
+        });
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') login();
+        });
+        document.getElementById('message-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+    </script>
+</body>
+</html>
